@@ -1,0 +1,905 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>The Sunflower City: Interactive Saga Guide</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;700&display=swap" rel="stylesheet">
+    
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #FDFBF5;
+            color: #4A4A4A;
+        }
+        /* Custom styles for card interactions */
+        .saga-card, .villain-card, .hero-card, .season-card {
+            transition: all 0.3s ease;
+        }
+        .saga-card.active {
+            transform: translateY(-5px);
+            box-shadow: 0 10px 15px -3px rgba(217, 119, 6, 0.2), 0 4px 6px -2px rgba(217, 119, 6, 0.1);
+            border-color: #D97706; /* Amber */
+        }
+        .hero-card.active {
+            border-color: #10B981; /* Emerald Green for heroes */
+            box-shadow: 0 10px 15px -3px rgba(16, 185, 129, 0.2), 0 4px 6px -2px rgba(16, 185, 129, 0.1);
+        }
+        .villain-card.active {
+            border-color: #B91C1C; /* Dark red for villains */
+            box-shadow: 0 10px 15px -3px rgba(185, 28, 28, 0.2), 0 4px 6px -2px rgba(185, 28, 28, 0.1);
+        }
+        .season-card.active {
+            border-color: #3B82F6; /* Blue for season detail */
+            box-shadow: 0 10px 15px -3px rgba(59, 130, 246, 0.2), 0 4px 6px -2px rgba(59, 130, 246, 0.1);
+        }
+        .chart-container {
+            position: relative;
+            width: 100%;
+            max-width: 900px;
+            margin-left: auto;
+            margin-right: auto;
+            height: 300px;
+            max-height: 400px;
+        }
+        /* Custom styles for the interactive map points */
+        .map-point, #city-map [id^="map-"]:not(g) {
+            transition: all 0.2s, opacity 0.2s;
+            cursor: pointer;
+        }
+        .map-point:hover, #city-map [id^="map-"]:not(g):hover {
+            opacity: 0.9;
+            /* transform: scale(1.01); /* Only for points, not large paths */
+        }
+
+        @media (min-width: 768px) {
+            .chart-container {
+                height: 400px;
+            }
+        }
+    </style>
+</head>
+<body class="antialiased">
+
+    <header class="bg-white shadow-sm">
+        <div class="container mx-auto px-6 py-6 text-center">
+            <h1 class="text-3xl md:text-4xl font-bold text-gray-800">The Sunflower City: A Narrative Journey</h1>
+            <p class="text-lg text-gray-600 mt-2">An interactive guide to the five major **Sagas** and their internal **Arcs**. (Total Episodes: 540)</p>
+        </div>
+    </header>
+
+    <main class="container mx-auto p-4 md:p-8">
+        
+        <section id="overview" class="mb-12">
+            <div class="bg-white p-6 md:p-8 rounded-lg shadow-lg">
+                <h2 class="text-2xl font-bold text-amber-600 mb-4 text-center">Escalating Stakes Across the Five Sagas</h2>
+                <p class="text-center text-gray-700 mb-6 max-w-3xl mx-auto">
+                    The narrative is structured around five major **Sagas**, each escalating the threat level. The chart below visualizes the growth in conflict intensity across the entire series.
+                </p>
+                <div class="chart-container">
+                    <canvas id="stakesChart"></canvas>
+                </div>
+            </div>
+        </section>
+
+        <!-- UPDATED MAP SECTION based on user's sketch -->
+        <section id="map-section" class="mb-12">
+            <div class="bg-gray-800 p-6 md:p-8 rounded-lg shadow-xl border-t-8 border-yellow-400">
+                <h2 class="text-3xl font-bold text-yellow-300 mb-4 text-center">The Geography of Conflict: Sunflower City</h2>
+                <p class="text-center text-gray-300 mb-8 max-w-4xl mx-auto">
+                    A stylized overview of the key locations where the Sagas unfold, matching the established regional map.
+                </p>
+
+                <div class="relative w-full overflow-hidden rounded-xl border-4 border-gray-900" style="padding-top: 56.25%;">
+                    <!-- Aspect ratio container (16:9) -->
+                    <svg id="city-map" class="absolute inset-0 w-full h-full" viewBox="0 0 1000 562.5" preserveAspectRatio="xMidYMid meet" xmlns="http://www.w3.org/2000/svg">
+                        <!-- Background: Ocean/Void -->
+                        <rect width="100%" height="100%" fill="#E0F2F1" /> <!-- Light background for the map -->
+
+                        <!-- Major Landmass Outline -->
+                        <path d="M 0 350 L 100 200 L 400 100 L 800 150 L 1000 250 L 1000 562.5 L 0 562.5 Z" 
+                            fill="#CFD8DC" stroke="#90A4AE" stroke-width="3" /> 
+
+                        <!-- 1. Farm Lands (Top Left) -->
+                        <path id="map-farmlands" d="M 0 300 L 150 150 L 450 150 L 400 300 L 0 350 Z" 
+                            fill="#AED581" stroke="#8BC34A" stroke-width="2" />
+                        <text x="225" y="200" fill="#558B2F" font-size="28" font-weight="bold" text-anchor="middle">FARM LANDS</text>
+
+                        <!-- 2. Forests (Bottom Left) -->
+                        <path id="map-forests" d="M 0 562.5 L 0 350 L 150 350 L 200 450 L 100 562.5 Z" 
+                            fill="#4CAF50" stroke="#388E3C" stroke-width="2" />
+                        <text x="75" y="450" fill="#1B5E20" font-size="24" font-weight="bold" text-anchor="middle">FORESTS</text>
+
+                        <!-- 3. Inner City / Commercial Core (Central) -->
+                        <path id="map-commercial" d="M 300 350 Q 350 300, 450 300 L 500 400 Q 400 450, 300 400 Z" 
+                            fill="#FFEB3B" stroke="#FFC107" stroke-width="3" />
+                        <text x="400" y="370" fill="#B71C1C" font-size="20" font-weight="bold" text-anchor="middle">COMMERCIAL</text>
+
+                        <!-- 4. City (Surrounding Core) -->
+                        <path id="map-city" d="M 200 450 L 300 400 L 500 400 L 600 480 L 350 562.5 L 100 562.5 L 200 450 Z" 
+                            fill="#FBC02D" stroke="#FFA000" stroke-width="3" />
+                        <text x="350" y="520" fill="#E65100" font-size="28" font-weight="bold" text-anchor="middle">CITY</text>
+
+                        <!-- 5. Suburbs (Arching path) -->
+                        <path id="map-suburbs" d="M 400 300 L 500 250 L 700 250 L 800 350 L 600 480 L 500 400 L 450 300 Z" 
+                            fill="#90CAF9" stroke="#42A5F5" stroke-width="2" />
+                        <text x="600" y="320" fill="#1565C0" font-size="22" font-weight="bold" text-anchor="middle">SUBURBS</text>
+                        
+                        <!-- 6. Office (Top Right) -->
+                        <rect id="map-office" x="700" y="150" width="250" height="100" fill="#B0BEC5" stroke="#78909C" stroke-width="2" rx="5" ry="5" />
+                        <text x="825" y="200" fill="#37474F" font-size="24" font-weight="bold" text-anchor="middle">OFFICE</text>
+
+                        <!-- 7. Industry (Far Right) -->
+                        <path id="map-industry" d="M 950 250 L 950 380 L 1000 350 L 1000 250 Z" 
+                            fill="#D32F2F" stroke="#B71C1C" stroke-width="2" />
+                        <text x="975" y="310" fill="#FFEBEE" font-size="20" font-weight="bold" text-anchor="middle" transform="rotate(90 975 310)">INDUSTRY</text>
+
+                        <!-- 8. Cool Stuff (East) -->
+                        <path id="map-coolstuff" d="M 800 350 L 950 380 L 900 450 L 750 420 Z" 
+                            fill="#8E24AA" stroke="#4A148C" stroke-width="2" />
+                        <text x="850" y="400" fill="#FFFFFF" font-size="26" font-weight="bold" text-anchor="middle">COOL STUFF</text>
+
+                        <!-- River Feature (Crossing the middle) -->
+                        <path d="M 400 150 Q 600 200, 850 180" fill="none" stroke="#4FC3F7" stroke-width="5" /> 
+                        <text x="650" y="170" fill="#4FC3F7" font-size="14" text-anchor="middle">River</text>
+                        
+                        <!-- Key Locations (The Saga Points) -->
+                        <!-- Oak Wood Camp (S1 Arc) - Place in Forests/Farmlands edge -->
+                        <g id="map-oakwood" class="map-point" transform="translate(180, 380)">
+                            <circle cx="0" cy="0" r="15" fill="#8D6E63" /> 
+                            <text x="0" y="-20" fill="#FDFBF5" font-size="18" font-weight="bold" text-anchor="middle">Oak Wood Camp</text>
+                        </g>
+
+                        <!-- Dimensional Portal Site (S2 Crisis) - Place in the Suburbs/City edge -->
+                        <g id="map-portal" class="map-point" transform="translate(650, 400)">
+                            <circle cx="0" cy="0" r="20" fill="#F44336" /> 
+                            <path d="M 0 0 L 10 10 M 0 0 L -10 10 M 0 0 L 10 -10 M 0 0 L -10 -10" stroke="#FFEB3B" stroke-width="3" />
+                            <text x="0" y="-25" fill="#F44336" font-size="20" font-weight="bold" text-anchor="middle">Portal Site</text>
+                        </g>
+                        
+                        <!-- Mountain Core (S5 Climax) - Place near City center, implied underground -->
+                        <g id="map-mountain" class="map-point" transform="translate(420, 480)">
+                            <polygon points="0,-30 -25,0 25,0" fill="#607D8B" /> 
+                            <text x="0" y="-40" fill="#FDFBF5" font-size="22" font-weight="bold" text-anchor="middle">Mountain Core</text>
+                            <circle cx="0" cy="-5" r="5" fill="#FFC107" /> 
+                        </g>
+
+                    </svg>
+                </div>
+                
+                <p id="map-legend" class="text-lg text-gray-400 mt-6 text-center italic">
+                    <span class="text-yellow-300">Hover over a labeled area</span> to see its significance.
+                </p>
+
+            </div>
+        </section>
+        <!-- END UPDATED MAP SECTION -->
+        
+        <section id="sagas" class="mb-12">
+            <div class="text-center mb-8">
+                <h2 class="text-3xl font-bold text-amber-600 mb-2">Explore the Narrative Sagas (Long Cycles)</h2>
+                <p class="text-lg text-gray-600">Click on a **Saga** to discover its detailed summary and focus.</p>
+            </div>
+            <div id="saga-selector" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4 md:gap-6 mb-8">
+                <!-- Saga cards will be inserted here by JavaScript -->
+            </div>
+            <div id="saga-details" class="bg-white p-6 md:p-8 rounded-lg shadow-lg min-h-[400px] transition-opacity duration-500 border-l-4 border-amber-500">
+                <!-- Saga details will be inserted here by JavaScript -->
+            </div>
+        </section>
+        
+        <!-- NEW SEASON BREAKDOWN SECTION -->
+        <section id="season-breakdowns" class="mb-12">
+            <div class="text-center mb-8 pt-4 border-t border-gray-200">
+                <h2 class="text-3xl font-bold text-blue-600 mb-2">Deep Dive: Season Breakdowns & Focused Arcs</h2>
+                <p class="text-lg text-gray-600">Explore individual season details and the short **Narrative Arcs** (mini-series) within them.</p>
+            </div>
+            <div id="season-selector" class="grid grid-cols-3 sm:grid-cols-5 lg:grid-cols-8 xl:grid-cols-10 gap-4 md:gap-6 mb-8">
+                <!-- Season cards will be inserted here by JavaScript (S1-S15) -->
+            </div>
+            <div id="season-details" class="bg-white p-6 md:p-8 rounded-lg shadow-lg min-h-[250px] transition-opacity duration-500 border-l-4 border-blue-500">
+                <!-- Season details will be inserted here by JavaScript -->
+            </div>
+        </section>
+        
+        <!-- HEROES SECTION -->
+        <section id="heroes" class="mb-12">
+            <div class="text-center mb-8">
+                <h2 class="text-3xl font-bold text-emerald-600 mb-2">Key Protagonists and Allies</h2>
+                <p class="text-lg text-gray-600">Meet the heroes and the crucial roles they play in the fight for free will and chaos.</p>
+            </div>
+            <div id="hero-selector" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-4 md:gap-6 mb-8">
+                <!-- Hero cards will be inserted here by JavaScript -->
+            </div>
+            <div id="hero-details" class="bg-white p-6 md:p-8 rounded-lg shadow-lg min-h-[250px] transition-opacity duration-500 border-l-4 border-emerald-500">
+                <!-- Hero details will be inserted here by JavaScript -->
+            </div>
+        </section>
+        
+        <section id="villains">
+            <div class="text-center mb-8">
+                <h2 class="text-3xl font-bold text-red-700 mb-2">Key Antagonists and Threats</h2>
+                <p class="text-lg text-gray-600">Explore the main villains, their roles, and the nature of the threats they represent.</p>
+            </div>
+            <div id="villain-selector" class="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-8 gap-4 md:gap-6 mb-8">
+                <!-- Villain cards will be inserted here by JavaScript -->
+            </div>
+            <div id="villain-details" class="bg-white p-6 md:p-8 rounded-lg shadow-lg min-h-[250px] transition-opacity duration-500 border-l-4 border-red-500">
+                <!-- Villain details will be inserted here by JavaScript -->
+            </div>
+        </section>
+
+    </main>
+<script>
+document.addEventListener('DOMContentLoaded', () => {
+    // Renamed from 'arcData' to 'sagaData' to reflect the long-form conflict structure.
+    const sagaData = [
+        { 
+            id: 'saga1', 
+            title: 'Saga 1: The First Betrayal', 
+            seasons: 'Seasons 1–2 (30 EPs each)',
+            episodes: '60 Episodes',
+            range: 'E1 - E60',
+            note: "Mila's initial mentorship, the First Betrayal by Jenny, and the Goat Man's defeat in E60, which opens the **Dimensional Portal** cliffhanger. **Rocky is still present.**",
+            focus: 'Character Introduction and Personal Conflict',
+            summary: "The series begins with Mila's entry into Sunflower City and her discovery of the supernatural through her mentorship with Besifica. The Saga peaks with the betrayal of Jenny, forcing Mila to briefly harness the power of the **Artifact** to defeat a Redstone threat. The final episode (**E60**) sees the defeat of the **Goat Man**, which tears reality open, leaving a massive, unstable **Portal** that triggers the global crisis beginning in Saga 2.",
+            stakeLevel: 3
+        },
+        { 
+            id: 'saga2', 
+            title: 'Saga 2: Shadow of the Collector', 
+            seasons: 'Seasons 3–5 (S4 has 70 EPs)',
+            episodes: '130 Episodes', // 30 (S3) + 70 (S4) + 30 (S5)
+            range: 'E61 - E190',
+            note: "Season 3 deals with the immediate fallout of the **Portal**. **Rocky sacrifices himself in the S3 finale (E90)** to stabilize the Portal, remaining absent for all of S4. **Rocky returns in the S5 opener (E161)**. The uneasy alliance is formed with Jenny. The Saga ends with **The Collector's death**.",
+            focus: 'Espionage and Political Thriller',
+            summary: "The immediate threat beginning in **Season 3** is stabilizing the devastating **Portal** left by the Goat Man's demise, culminating in **Rocky's sacrifice (E90)**. The focus shifts to intelligence and strategy across the 70-episode **Season 4** as the team investigates how **The Collector's** organization is trying to control the dimensional tear. **Rocky returns in the Season 5 opener**, providing a major turning point as the team executes the final plan to secure **The Collector's death in the Season 5 finale**, leading to the rise of **The Dilerance**.",
+            stakeLevel: 5
+        },
+        { 
+            id: 'saga3', 
+            title: 'Saga 3: Unveiling Ancient History', 
+            seasons: 'Seasons 6–9 (30 EPs each)',
+            episodes: '120 Episodes', // 4 x 30
+            range: 'E191 - E310',
+            note: "Uncovering the lore of the **Primal Voices** and Artifacts. The uneasy alliance is formed with Jenny. The revelation that Mila is the **\"Synapse\"**—the key to channeling the Myst.",
+            focus: 'Global Exploration and Lore Discovery',
+            summary: "The story expands to uncover the ancient lore behind the Artifacts, the Myst, and the **Primal Voices**. The team forms a tense, necessary alliance with the returning, morally complex Jenny. The most critical discovery is that Mila is a **\"Synapse\"**—the unique key capable of safely channeling the Myst's power, marking her for the final confrontation.",
+            stakeLevel: 7
+        },
+        { 
+            id: 'saga4', 
+            title: 'Saga 4: Reclaiming Power', 
+            seasons: 'Seasons 10–12 (S11 has 70 EPs)',
+            episodes: '130 Episodes', // 30 (S10) + 70 (S11) + 30 (S12)
+            range: 'E311 - E440',
+            note: "Season 11 features an extended **70-episode** run focusing on psychological warfare and alliance building. Development and testing of the **Regulator** device.",
+            focus: 'Preparation and Psychological Warfare',
+            summary: "This Saga centers on the technical and psychological preparation for the final war against The Dilerance's faction. Mila and Besifica develop the **Regulator** device to control Mila’s Synapse abilities. The enemy retaliates with intense psychological attacks, forcing the heroes to confront their deepest personal traumas before successfully forging a grand alliance of forces.",
+            stakeLevel: 8
+        },
+        { 
+            id: 'saga5', 
+            title: 'Saga 5: The Final Convergence', 
+            seasons: 'Seasons 13–15 (S15 has 40 EPs)',
+            episodes: '100 Episodes', // 30 (S13) + 30 (S14) + 40 (S15) = 100
+            range: 'E441 - E540',
+            note: "Mila fully absorbs the Artifact's powers in **Episode 450** (Season 13, Episode 10). The series finale concludes at **Episode 540**.",
+            focus: 'The Final War and Ideological Climax',
+            summary: "The series concludes with the war against **The Dilerance's** fractured faction. The true final threat is **The Endtranscendent**, a primordial being drawn by the immense power of the **mountain core** beneath Sunflower City. Mila's ideological victory is convincing this cosmic being of the value of **chaos, emotion, and free will**, allowing her to choose to return to a normal life.",
+            stakeLevel: 10
+        }
+    ];
+    // --- END SAGA DATA ---
+
+    // --- SEASON DATA (miniSeries are the short Narrative Arcs) ---
+    const seasonData = {
+        'S1': { // Fully defined season
+            id: 'S1',
+            title: 'Season 1: City of New Beginnings',
+            saga: 'Saga 1: The First Betrayal',
+            totalEpisodes: 30,
+            summary: 'The debut season focuses on Mila’s initial discovery of the supernatural, her mentorship under Besifica, and the forming of the core team dynamic. It establishes the central conflict between the chaotic **Myst** and the enforced order of **The Collector**.',
+            miniSeries: {
+                title: 'It\'s Time to Begin! Narrative Arc',
+                episodes: 'E5 - E7',
+                focus: 'First Contact and Discovery of the Myst',
+                description: 'This three-episode adventure follows Mila and Rocky to the haunted **Oak Wood Camp**. Their journey culminates in a tense confrontation with the monstrous **Rake** and the dramatic discovery of the **Myst**, the ethereal energy that fuels the series.'
+            },
+            episodeHighlights: [
+                { range: 'E1', summary: '**New Beginnings:** Mila arrives in Sunflower City, full of hope; she meets Gabe (police), Jenny (receptionist), and Rocky (the slime ally).' },
+                { range: 'E2', summary: '**The Flower Shop Path:** Mila struggles with unemployment, leading her to meet **Besifica** (scientist/florist) and find purpose in floral arrangement and mentorship.' },
+                { range: 'E3', summary: '**The Slime\'s Sacrifice:** Rocky gets a job to help Mila, faces a life-or-death confrontation, gains a permanent scar, and transitions to working at Besifica’s lab.' },
+                { range: 'E4', summary: '**Oak Wood Map:** Rocky discovers Mila\'s map to the haunted **Oak Wood Camp**; the duo embarks on a road trip for adventure and bonding.' },
+                { range: 'E5-E7', summary: '**Mini-Series: It\'s Time to Begin!** This arc includes setting up camp, Rocky\'s isolation at **Station 0**, the Rake confrontation, and the first official encounter with the **Myst**.' },
+                { range: 'E8-E12', summary: '**Post-Myst Escalation:** The team researches the Myst; Mila expresses growing unease with the group’s morality, and the ideological rift between her and Jenny widens under pressure from minor Collector agents.' },
+                { range: 'E13', summary: '**The Turning Point:** The season climax begins as Mila is forced to absorb the **Artifact\'s** powers to combat a dire threat during the **First Betrayal**.' },
+                { range: 'E14-E15', summary: '**Aftermath:** The immediate consequences of Mila’s actions lead to the complete breakdown of the initial team structure, setting up the conflict with the new Collector in Season 2.' },
+                { range: 'E16-E30', summary: '**Lull Before the Storm (Chilling):** The scattered team deals with the personal fallout from the betrayal and Mila\'s uncontrollable power usage. These episodes focus on healing, small side missions, and subtly establishing the next iteration of The Collector threat, preparing for Season 2.' }
+            ]
+        },
+        'S2': {
+            id: 'S2',
+            title: 'Season 2: Consequences and Pursuit',
+            saga: 'Saga 1: The First Betrayal',
+            totalEpisodes: 30,
+            summary: 'Season 2 focuses on the immediate consequences of Mila’s uncontrolled powers and the relentless pursuit by the mythic hunter, **The Goat Man**. The season climaxes in **Episode 60** with the Goat Man\'s defeat, which, in turn, tears reality open into a massive **Dimensional Portal**, creating the core crisis that defines Saga 2. **Rocky is present and safe at the end of this season.**',
+            miniSeries: {
+                title: 'The Hunt Begins Narrative Arc',
+                episodes: 'E40 - E45',
+                focus: 'The Goat Man\'s relentless pursuit and first major defeat',
+                description: 'A harrowing six-episode arc where **The Goat Man** corners the team in a desolate location, forcing Mila and Besifica to devise a temporary solution to suppress the Artifact’s energy and drive the hunter away, at the cost of Mila\'s physical stability.'
+            },
+            episodeHighlights: [
+                { range: 'E31 (S2 Opener)', summary: '**Strain and Scent of the Hunter:** The episode highlights the growing emotional distance between Mila and Rocky after the betrayal. Rocky discovers a trail of blood and the unsettling find of **Goat Man fur**, immediately signaling a new, mythic threat.' },
+                { range: 'E32-E35', summary: '**The Reckoning:** The team is fragmented. Besifica tries to stabilize Mila, whose powers are highly unstable. Gabe and Rocky deal with immediate threats from the betrayal aftermath.' },
+                { range: 'E36-E39', summary: '**The Scent of Power:** The team detects a hostile presence being drawn to Mila. **The Goat Man** is officially introduced as a relentless hunter who ignores the Collector and only seeks the power signature of the Artifact.' },
+                { range: 'E40-E45', summary: '**Mini-Series: The Hunt Begins!** The team is hunted down and must use non-magical, scientific methods to barely escape The Goat Man\'s pursuit, confirming the severity of the Saga 1 consequences.' },
+                { range: 'E46-E55', summary: '**Gabe’s Gambit:** Gabe undertakes risky infiltration missions to find a safe haven and resources. The Collector organization makes its official presence known by sending agents to monitor the growing Goat Man crisis.' },
+                { range: 'E60 (S2 Finale)', summary: '**Portal Opens:** **The Goat Man is defeated**, but his death tears reality, opening a massive **Dimensional Portal**. The team watches in horror as the global threat begins, with **Rocky still by their side**.' }
+            ]
+        },
+        'S3': {
+            id: 'S3',
+            title: 'Season 3: The Price of Stability',
+            saga: 'Saga 2: Shadow of the Collector',
+            totalEpisodes: 30,
+            summary: 'Season 3 immediately deals with the devastating and unstable **Portal** opened in the previous finale. The team races to find a way to close or stabilize it before the Collector can exploit it. The season culminates in **Episode 90** with **Rocky\'s heroic sacrifice** to save the city, making him absent for the entire 70-episode Season 4.',
+            placeholder: false,
+            miniSeries: {
+                title: 'Operation: Close the Rift Narrative Arc',
+                episodes: 'E85 - E90',
+                focus: 'The desperate attempt to close the dimensional Portal.',
+                description: 'The six-episode climax features the team executing Besifica\'s risky scientific plan to contain the **Portal**. When the plan fails, **Rocky makes the critical sacrifice** to force the Portal to stabilize, preventing global catastrophe at the cost of his own disappearance.'
+            },
+            episodeHighlights: [
+                { range: 'E61 (S3 Opener)', summary: '**Immediate Fallout:** The team races against time as dimensional anomalies surge from the Portal; The Collector organization recognizes the high-value target.' },
+                { range: 'E62-E75', summary: '**Besifica\'s Research:** Besifica isolates the specific frequencies causing the Portal\'s instability, realizing a high-energy sacrifice is needed to stabilize it. Rocky volunteers for this mission.' },
+                { range: 'E76-E84', summary: '**The Collector Moves:** The Collector dispatches a specialized strike team to capture the Portal for their own use, forcing the team to accelerate their stabilization plan.' },
+                { range: 'E85-E90', summary: '**Mini-Series: Operation: Close the Rift.** The mission fails, and **Rocky sacrifices himself (E90)** to stabilize the Portal, vanishing and leaving the team devastated as the massive international plot of Season 4 begins.' }
+            ]
+        },
+        'S4': {
+            id: 'S4',
+            title: 'Season 4: Global Operations (Extended)',
+            saga: 'Saga 2: Shadow of the Collector',
+            totalEpisodes: 70,
+            summary: 'The longest season, focusing entirely on the team\'s espionage and intelligence efforts in **Rocky\'s absence**. The 70 episodes showcase the global reach of The Collector’s organization, forcing the team to build temporary, uneasy alliances and rely purely on strategy and scientific countermeasures.',
+            placeholder: false
+        },
+        'S5': {
+            id: 'S5',
+            title: 'Season 5: The Collector\'s Fall (Saga Climax)',
+            saga: 'Saga 2: Shadow of the Collector',
+            totalEpisodes: 30,
+            summary: 'This season begins with the **shocking return of Rocky in the S5 opener (E161)**, providing a massive emotional boost to the weary team. The focus then shifts to the direct confrontation with **The Collector**, culminating in a massive operation that successfully results in **The Collector\'s death** (E190), causing the enemy organization to fracture and leading to the emergence of The Dilerance as the primary antagonist of Saga 3.',
+            miniSeries: {
+                title: 'The Collector\'s Demise Narrative Arc',
+                episodes: 'E185 - E190',
+                focus: 'The final, strategic operation to eliminate The Collector.',
+                description: 'The six-episode climax features a desperate, all-out assault on the Collector\'s inner sanctum, resulting in a bittersweet victory: the death of the founder, but the immediate rise of a fanatical, dangerous new faction led by The Dilerance.'
+            },
+            episodeHighlights: [
+                { range: 'E161 (S5 Opener)', summary: '**The Return:** **Rocky shockingly reappears**, stabilized and possibly with new abilities, re-energizing the team for the final push against The Collector.' },
+                { range: 'E162-E175', summary: 'Intense intelligence gathering and high-stakes missions to pinpoint the Collector\'s location, now fueled by Rocky\'s renewed morale.' },
+                { range: 'E176-E184', summary: 'The formation and execution of the strategic plan, including major risks taken by Besifica and Gabe.' },
+                { range: 'E185-E190', summary: '**The Final Breach:** The death of **The Collector**, shattering the original organization and setting the stage for the ideological war with the remaining factions.' }
+            ]
+        },
+        'S6': {
+            id: 'S6',
+            title: 'Season 6: Primal Lore',
+            saga: 'Saga 3: Unveiling Ancient History',
+            totalEpisodes: 30,
+            placeholder: true
+        },
+        'S7': {
+            id: 'S7',
+            title: 'Season 7: The Unstable Alliance',
+            saga: 'Saga 3: Unveiling Ancient History',
+            totalEpisodes: 30,
+            placeholder: true
+        },
+        'S8': {
+            id: 'S8',
+            title: 'Season 8: The Synapse Revelation',
+            saga: 'Saga 3: Unveiling Ancient History',
+            totalEpisodes: 30,
+            placeholder: true
+        },
+        'S9': {
+            id: 'S9',
+            title: 'Season 9: Artifact\'s Call',
+            saga: 'Saga 3: Unveiling Ancient History',
+            totalEpisodes: 30,
+            placeholder: true
+        },
+        'S10': {
+            id: 'S10',
+            title: 'Season 10: Regulator Development',
+            saga: 'Saga 4: Reclaiming Power',
+            totalEpisodes: 30,
+            placeholder: true
+        },
+        'S11': {
+            id: 'S11',
+            title: 'Season 11: The Mind War (Extended)',
+            saga: 'Saga 4: Reclaiming Power',
+            totalEpisodes: 70,
+            placeholder: true
+        },
+        'S12': {
+            id: 'S12',
+            title: 'Season 12: Forging the Grand Alliance',
+            saga: 'Saga 4: Reclaiming Power',
+            totalEpisodes: 30,
+            placeholder: true
+        },
+        'S13': {
+            id: 'S13',
+            title: 'Season 13: The Assault Begins',
+            saga: 'Saga 5: The Final Convergence',
+            totalEpisodes: 30,
+            placeholder: true
+        },
+        'S14': {
+            id: 'S14',
+            title: 'Season 14: Inside the Citadel',
+            saga: 'Saga 5: The Final Convergence',
+            totalEpisodes: 30,
+            placeholder: true
+        },
+        'S15': {
+            id: 'S15',
+            title: 'Season 15: Series Finale',
+            saga: 'Saga 5: The Final Convergence',
+            totalEpisodes: 40,
+            placeholder: true
+        }
+    };
+    // --- END SEASON DATA ---
+
+    const heroData = [
+        { id: 'mila', icon: '🌻', name: 'Mila', role: 'The Synapse/Protagonist', summary: 'The central character who discovers her unique ability to channel the chaotic Myst energy. Her journey is about accepting the chaos of free will and using her power to challenge The Collector\'s forced order.' },
+        // Updated Besifica to use female pronouns
+        { id: 'besifica', icon: '🧪', name: 'Besifica', role: 'The Mentor/Scientist', summary: 'Mila\'s original mentor, a brilliant but cautious scientist who studies the Myst. **She** is responsible for developing the Regulator device and providing the intellectual backbone for the team\'s strategy.' },
+        { id: 'jenny', icon: '🛡️', name: 'Jenny', role: 'The Complex Ally', summary: 'Originally a friend who commits the "First Betrayal," she returns as a necessary, complex ally in later Sagas. Her return forces the team to confront moral gray areas and showcases her tactical strength.' },
+        { id: 'gabe', icon: '🧭', name: 'Gabe', role: 'Scout/Infiltrator', summary: 'The team\'s expert scout and infiltrator. Gabe\'s skills in stealth and reconnaissance are critical for gathering intelligence on The Collector\'s operations and navigating complex enemy territory.' },
+        { id: 'rocky', icon: '🦠', name: 'Rocky', role: 'Brawler/Slime Ally', summary: 'A sentient, highly resilient **slime entity** who serves as the team\'s heavy hitter. Rocky’s **heroic sacrifice in the S3 finale (E90)** to stabilize the dimensional Portal is a major plot point. He is absent for the entirety of Season 4, and his **shocking return in the S5 opener (E161)** is a huge turning point.' },
+        { id: 'team_alpha', icon: '🤝', name: 'Team Alpha', role: 'The Tactical Support', summary: 'A cohesive unit of specialized allies (e.g., tech experts, combat specialists) who provide the crucial operational and tactical support during the global conflicts against The Collector.' }
+    ];
+    
+    // --- VILLAIN DATA ---
+    const villainData = [
+        { id: 'collector', icon: '♟️', name: 'The Collector', role: 'Original Founder (Saga 2)', summary: 'The Collector is the original, driving founder of the institution who maintained absolute, ruthless control. His **death at the end of Season 5** fractures the organization and leads to a power struggle among his former lieutenants.' },
+        { id: 'mayor', icon: '🏛️', name: 'Mayor', role: 'Political Agent (Saga 3)', summary: 'The seemingly benevolent figurehead of Sunflower City, secretly a highly-placed political agent working directly for The Collector. The Mayor symbolizes the insidious nature of institutional corruption.' },
+        { id: 'the_portal', icon: '🌀', name: 'The Portal', role: 'Dimensional Instability (Saga 2)', summary: 'The dimensional tear that opens in **Episode 60** following the Goat Man\'s defeat. It is the immediate source of dimensional instability and the main object of conflict for the entire Saga 2.' },
+        { id: 'dream_slayer', icon: '🌙', name: 'Dream Slayer', role: 'Psychic Hunter (Saga 2)', summary: 'A terrifying psychic entity that utilizes The Portal\'s dimensional rifts to hunt and mentally torture its victims across multiple dimensions. It represents the extreme, mind-bending danger posed by entities native to the Myst.' },
+        { id: 'goat_man', icon: '🐐', name: 'The Goat Man', role: 'Saga 1 Hunter', summary: 'A relentless hunter figure introduced in Season 2 who tracks the residual energy left by Mila\'s uncontrolled use of the Artifact. His **defeat in E60** directly leads to the opening of the massive dimensional Portal.' },
+        { id: 'krampus', icon: '👹', name: 'Krampus', role: 'Seasonal Chaos Boss', summary: 'A recurring physical entity summoned by the Myst\'s seasonal fluctuations. Krampus acts as a chaotic disruptor, forcing the team to solve problems using non-magical, strategic means.' },
+        { id: 'enderdrail', icon: '🔮', name: 'EnderDrail', role: 'Saga 4 Corruptor', summary: 'A mysterious being tied to the \'Hollowed End\' that attacks the team\'s minds in Saga 4. Its purpose is to induce psychological corruption, forcing Mila and her friends to confront their deepest fears and traumas.' },
+        { id: 'dilerance', icon: '⚖️', name: 'The Dilerance', role: 'Collector Lieutenant/Faction Leader (Saga 3-5)', summary: 'The Collector\'s highly efficient second-in-command. After The Collector\'s death in S5, **The Dilerance** takes control of the most radical, rebellious faction of the remaining Collector forces, making their pursuit of order more ruthless and personal.' },
+        { id: 'hollowed_end', icon: '🌑', name: 'The Hollowed End', role: 'Cosmic Threat (Concept)', summary: 'Not a person, but a conceptual entity. It represents the final, cold emptiness—the ultimate consequence of The Collector succeeding in removing all emotion, magic, and chaos from existence.' },
+        { id: 'endtranscendent', icon: '✨', name: 'The Endtranscendent', role: 'Final Saga Cosmic Being', summary: 'A primordial, sole being unrelated to The Collector. It is drawn to Sunflower City in the final saga due to the immensely **powerful core** hidden within the local mountains, representing a pure, cosmic threat that Mila must ultimately reason with.' }
+    ];
+
+    // --- UPDATED Map Data for Interactivity based on the user's sketch ---
+    const mapData = {
+        // New Geographic Regions based on the user's sketch
+        'map-farmlands': { 
+            name: 'Farm Lands', 
+            role: 'The primary source of resources and the location of several major supply-chain related conflicts in Saga 2.',
+            color: 'text-lime-500'
+        },
+        'map-forests': { 
+            name: 'Forests', 
+            role: 'Contains ancient, energy-dampening trees, often used as safe zones or hidden research posts by Besifica (S1, S3).',
+            color: 'text-green-500'
+        },
+        'map-city': { 
+            name: 'City (Urban Area)', 
+            role: 'Residential and general urban areas of Sunflower City, site of many street-level skirmishes.',
+            color: 'text-amber-500'
+        },
+        'map-commercial': { 
+            name: 'Commercial Core', 
+            role: 'The economic heart of the city, often targeted by The Collector for resource control and initial attacks.',
+            color: 'text-yellow-500'
+        },
+        'map-suburbs': { 
+            name: 'Suburbs', 
+            role: 'The main residential buffer zone, crucial for large-scale operations and temporary safe houses during the S4 conflict.',
+            color: 'text-blue-400'
+        },
+        'map-office': { 
+            name: 'Office Sector', 
+            role: 'Headquarters of the government and major corporate interests, ripe for political infiltration by Gabe (S3, S4).',
+            color: 'text-slate-400'
+        },
+        'map-industry': { 
+            name: 'Industrial Sector', 
+            role: 'The sector where the team manufactures key technological countermeasures, especially the Regulator device (S4).',
+            color: 'text-red-600'
+        },
+        'map-coolstuff': { 
+            name: 'Cool Stuff', 
+            role: 'The site of unexplained and strange phenomena, often used as bait or distraction by the Collector\'s chaotic elements.',
+            color: 'text-fuchsia-500'
+        },
+
+        // Saga Points (Updated positions based on new map)
+        'map-oakwood': { 
+            name: 'Oak Wood Camp (S1 Arc)', 
+            role: 'Location of the "It\'s Time to Begin!" Narrative Arc (S1, E5-E7). Site of the team\'s first major Myst encounter, near the Forests.',
+            color: 'text-amber-500'
+        },
+        'map-portal': { 
+            name: 'Dimensional Portal Site (S2 Crisis)', 
+            role: 'Location where the Goat Man was defeated (E60), opening the massive Portal that defines Saga 2, on the edge of the Suburbs.',
+            color: 'text-red-500'
+        },
+        'map-mountain': { 
+            name: 'Mountain Core (S5 Climax)', 
+            role: 'The hidden source of immense energy beneath the city. Site of the final ideological climax against The Endtranscendent (Saga 5), deep under the main City.',
+            color: 'text-slate-300'
+        }
+    };
+    
+    const sagaSelector = document.getElementById('saga-selector');
+    const sagaDetails = document.getElementById('saga-details');
+    
+    const seasonSelector = document.getElementById('season-selector');
+    const seasonDetails = document.getElementById('season-details');
+
+    const heroSelector = document.getElementById('hero-selector');
+    const heroDetails = document.getElementById('hero-details');
+
+    const villainSelector = document.getElementById('villain-selector');
+    const villainDetails = document.getElementById('villain-details');
+
+    // --- Helper Functions ---
+    
+    /**
+     * Renders the detailed summary for a selected story saga.
+     * @param {string} sagaId - The ID of the saga to display.
+     */
+    function displaySagaDetails(sagaId) {
+        const saga = sagaData.find(a => a.id === sagaId);
+        if (!saga) return;
+
+        // Build the Episode Table HTML
+        const episodeTableHTML = `
+            <div class="bg-gray-50 p-4 rounded-lg border border-gray-200 mt-6">
+                <h4 class="text-xl font-semibold text-gray-700 mb-3">Episode Breakdown: ${saga.title}</h4>
+                <div class="grid grid-cols-3 gap-2 text-sm text-gray-600 font-medium pb-2 border-b border-gray-300">
+                    <div>Seasons</div>
+                    <div>Total Episodes</div>
+                    <div>Episode Range</div>
+                </div>
+                <div class="grid grid-cols-3 gap-2 text-md text-gray-800 font-bold">
+                    <div>${saga.seasons}</div>
+                    <div>${saga.episodes}</div>
+                    <div>${saga.range}</div>
+                </div>
+                <p class="mt-4 text-sm text-red-700 font-medium border-t pt-3 border-red-100">${saga.note}</p>
+            </div>
+        `;
+
+        sagaDetails.innerHTML = `
+            <div class="flex flex-col lg:flex-row lg:items-start">
+                <div class="lg:w-2/3">
+                    <h3 class="text-3xl font-extrabold text-amber-700 mb-2">${saga.title}</h3>
+                    <p class="text-lg font-medium text-gray-600 mb-4 border-b pb-2">Focus: <span class="text-amber-800">${saga.focus}</span></p>
+                    <p class="text-gray-700 leading-relaxed">${saga.summary}</p>
+                    ${episodeTableHTML}
+                </div>
+                <div class="lg:w-1/3 lg:pl-8 mt-6 lg:mt-0">
+                    <div class="bg-amber-50 p-4 rounded-xl shadow-inner border border-amber-200">
+                        <p class="text-sm font-semibold text-amber-900 mb-2">Key Statistics</p>
+                        <p class="text-2xl font-bold text-amber-700">${saga.stakeLevel}/10</p>
+                        <p class="text-gray-600">Global Stakes Level</p>
+                        <p class="text-md font-medium text-gray-600 mt-4">${saga.episodes}</p>
+                        <p class="text-sm text-gray-500">Total Saga Episodes</p>
+                    </div>
+                </div>
+            </div>
+        `;
+
+        document.querySelectorAll('.saga-card').forEach(card => card.classList.remove('active'));
+        document.getElementById(sagaId).classList.add('active');
+    }
+
+    /**
+     * Renders the detailed summary for a selected season.
+     * @param {string} seasonId - The ID of the season to display (e.g., 'S1').
+     */
+    function displaySeasonDetails(seasonId) {
+        const season = seasonData[seasonId];
+        if (!season) return;
+
+        // Handle placeholder content for future seasons
+        const isPlaceholder = season.placeholder && !season.episodeHighlights;
+        
+        let highlightList = '';
+        if (season.episodeHighlights) {
+            highlightList = season.episodeHighlights.map(h => `
+                <li class="mb-2 p-3 bg-gray-50 rounded-xl border-l-4 border-blue-200 shadow-sm">
+                    <span class="font-bold text-blue-700">${h.range}:</span> ${h.summary}
+                </li>
+            `).join('');
+        } else if (!isPlaceholder) {
+            highlightList = `<li class="text-gray-500 italic">Detailed episode breakdown coming soon for this season.</li>`;
+        }
+
+        // Highlight miniSeries as the specific Narrative Arc for this season
+        const miniSeriesHTML = season.miniSeries ? `
+            <div class="bg-blue-100 p-4 rounded-xl border border-blue-400 mb-6 shadow-md">
+                <h4 class="text-xl font-bold text-blue-800 mb-2 flex items-center">
+                    <span class="text-2xl mr-2">🔗</span>
+                    Pivotal Narrative Arc: ${season.miniSeries.title}
+                </h4>
+                <p class="text-sm text-blue-700 font-semibold mb-1">Episodes: ${season.miniSeries.episodes} | Focus: ${season.miniSeries.focus}</p>
+                <p class="text-gray-700 text-sm">${season.miniSeries.description}</p>
+            </div>
+        ` : '';
+
+        seasonDetails.innerHTML = `
+            <h3 class="text-3xl font-extrabold text-blue-700 mb-2">${season.title}</h3>
+            <p class="text-lg font-medium text-gray-600 mb-4 border-b pb-2">Part of: <span class="text-blue-800 font-semibold">${season.saga}</span> (Total Episodes: ${season.totalEpisodes})</p>
+            <p class="text-gray-700 leading-relaxed mb-6">${season.summary}</p>
+            
+            ${isPlaceholder ? '<p class="text-xl text-gray-500 italic p-4 bg-gray-100 rounded-xl">Information for this season is still being compiled. Check back later!</p>' : (miniSeriesHTML + 
+            `<h4 class="text-2xl font-bold text-blue-600 mb-3">Episode Highlights</h4>
+            <ul class="space-y-3">
+                ${highlightList}
+            </ul>`)}
+        `;
+
+        document.querySelectorAll('.season-card').forEach(card => card.classList.remove('active'));
+        document.getElementById(seasonId).classList.add('active');
+    }
+    
+    /**
+     * Generic function to display character (Hero or Villain) details.
+     */
+    function displayCharacterDetails(data, id, detailsElement, cardClass, detailColor) {
+        const item = data.find(i => i.id === id);
+        if (!item) return;
+
+        detailsElement.innerHTML = `
+            <h3 class="text-3xl font-extrabold text-${detailColor}-700 mb-2 flex items-center">
+                <span class="text-4xl mr-3">${item.icon}</span>
+                ${item.name}
+            </h3>
+            <p class="text-lg font-medium text-gray-600 mb-4 border-b pb-2">Role: <span class="text-${detailColor}-800 font-semibold">${item.role}</span></p>
+            <p class="text-gray-700 leading-relaxed">${item.summary}</p>
+        `;
+
+        // Clear active state for all cards in this group and set active state for the selected card
+        document.querySelectorAll(`.${cardClass}`).forEach(card => card.classList.remove('active'));
+        document.getElementById(id).classList.add('active');
+    }
+    
+    function displayHeroDetails(heroId) {
+        displayCharacterDetails(heroData, heroId, heroDetails, 'hero-card', 'emerald');
+    }
+    
+    function displayVillainDetails(villainId) {
+        displayCharacterDetails(villainData, villainId, villainDetails, 'villain-card', 'red');
+    }
+
+    // --- Map Functions ---
+    const mapLegend = document.getElementById('map-legend');
+    
+    /**
+     * Updates the map legend text based on the selected map point.
+     * @param {string} pointId - The ID of the map point to display details for.
+     */
+    function updateMapLegend(pointId) {
+        const data = mapData[pointId];
+        if (!data) return;
+
+        mapLegend.innerHTML = `
+            <span class="font-bold ${data.color}">${data.name}:</span> ${data.role}
+        `;
+    }
+
+    function initMapInteractions() {
+        // Target all interactive map areas (elements inside #city-map that have an ID starting with 'map-')
+        const interactivePoints = document.querySelectorAll('#city-map [id^="map-"]');
+        
+        // Set initial descriptive message
+        mapLegend.innerHTML = `
+            <span class="text-yellow-300">Hover over a labeled area</span> to see its significance.
+        `;
+
+        interactivePoints.forEach(point => {
+            point.addEventListener('mouseenter', (e) => {
+                // Use the element's ID for lookup
+                updateMapLegend(e.currentTarget.id); 
+            });
+            point.addEventListener('mouseleave', () => {
+                // Return to default descriptive message
+                mapLegend.innerHTML = `
+                    <span class="text-yellow-300">Hover over a labeled area</span> to see its significance.
+                `;
+            });
+        });
+    }
+
+    /**
+     * Renders all interactive cards for Sagas, Seasons, Heroes, and Villains.
+     */
+    function renderSelectors() {
+        // Render Saga Cards (formerly Arc Cards)
+        sagaSelector.innerHTML = sagaData.map(saga => `
+            <div id="${saga.id}" class="saga-card cursor-pointer p-4 rounded-xl border-2 border-transparent bg-white shadow-md hover:border-amber-500" data-id="${saga.id}">
+                <h3 class="text-xl font-bold text-amber-700">${saga.title}</h3>
+                <p class="text-sm text-gray-600 mt-1">${saga.episodes} (${saga.seasons})</p>
+                <div class="mt-2 flex items-center text-xs font-semibold text-gray-500">
+                    Stakes: <span class="ml-1 text-amber-600 font-extrabold">${saga.stakeLevel}/10</span>
+                </div>
+            </div>
+        `).join('');
+
+        // Render Season Cards (S1-S15)
+        seasonSelector.innerHTML = Object.keys(seasonData).map(key => {
+            const season = seasonData[key];
+            const color = season.placeholder ? 'bg-gray-100 text-gray-500' : 'bg-blue-50 hover:border-blue-500 text-blue-700';
+            const hover = season.placeholder ? '' : 'hover:shadow-lg';
+            const cursor = 'cursor-pointer'; // Always cursor-pointer for visual cue
+
+            return `
+                <div id="${season.id}" class="season-card ${cursor} p-3 text-center rounded-xl border-2 border-transparent shadow-sm ${color} ${hover}" data-id="${season.id}" data-placeholder="${season.placeholder}">
+                    <p class="font-bold text-xl">${key.replace('S', '')}</p>
+                    <p class="text-xs font-medium">${season.totalEpisodes} EPs</p>
+                </div>
+            `;
+        }).join('');
+        
+        // Render Hero Cards
+        heroSelector.innerHTML = heroData.map(hero => `
+            <div id="${hero.id}" class="hero-card cursor-pointer p-4 text-center rounded-xl border-2 border-transparent bg-white shadow-md hover:border-emerald-500" data-id="${hero.id}">
+                <p class="text-3xl">${hero.icon}</p>
+                <h4 class="text-md font-semibold text-emerald-700 mt-1">${hero.name}</h4>
+                <p class="text-xs text-gray-500">${hero.role}</p>
+            </div>
+        `).join('');
+        
+        // Render Villain Cards
+        villainSelector.innerHTML = villainData.map(villain => `
+            <div id="${villain.id}" class="villain-card cursor-pointer p-4 text-center rounded-xl border-2 border-transparent bg-white shadow-md hover:border-red-500" data-id="${villain.id}">
+                <p class="text-3xl">${villain.icon}</p>
+                <h4 class="text-md font-semibold text-red-700 mt-1">${villain.name}</h4>
+                <p class="text-xs text-gray-500">${villain.role}</p>
+            </div>
+        `).join('');
+
+        // Attach Listeners
+        sagaSelector.querySelectorAll('.saga-card').forEach(card => {
+            card.addEventListener('click', (e) => displaySagaDetails(e.currentTarget.dataset.id));
+        });
+        
+        seasonSelector.querySelectorAll('.season-card').forEach(card => {
+            card.addEventListener('click', (e) => displaySeasonDetails(e.currentTarget.dataset.id));
+        });
+
+        heroSelector.querySelectorAll('.hero-card').forEach(card => {
+            card.addEventListener('click', (e) => displayHeroDetails(e.currentTarget.dataset.id));
+        });
+
+        villainSelector.querySelectorAll('.villain-card').forEach(card => {
+            card.addEventListener('click', (e) => displayVillainDetails(e.currentTarget.dataset.id));
+        });
+    }
+
+    /**
+     * Initializes the Chart.js visualization for the escalating stakes.
+     */
+    function initStakesChart() {
+        const ctx = document.getElementById('stakesChart').getContext('2d');
+        const labels = sagaData.map(saga => saga.title.split(': ')[0]);
+        const data = sagaData.map(saga => saga.stakeLevel);
+
+        new Chart(ctx, {
+            type: 'bar',
+            data: {
+                labels: labels,
+                    datasets: [{
+                    label: 'Global Stakes Level (1-10)',
+                    data: data,
+                    backgroundColor: [
+                        '#F59E0B', // Amber 500
+                        '#D97706', // Amber 600
+                        '#B45309', // Amber 700
+                        '#92400E', // Amber 800
+                        '#78350F'  // Amber 900
+                    ],
+                    borderColor: [
+                        '#EAB308',
+                        '#D97706',
+                        '#B45309',
+                        '#92400E',
+                        '#78350F'
+                    ],
+                    borderWidth: 1,
+                    borderRadius: 8,
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                scales: {
+                    y: {
+                        beginAtZero: true,
+                        max: 10,
+                        title: {
+                            display: true,
+                            text: 'Stakes Level (1=Personal, 10=Cosmic)',
+                            font: { size: 14, weight: 'bold' }
+                        },
+                        ticks: { stepSize: 1 }
+                    },
+                    x: {
+                        grid: { display: false }
+                    }
+                },
+                plugins: {
+                    legend: { display: false },
+                    tooltip: {
+                        callbacks: {
+                            title: function(context) { return sagaData[context[0].dataIndex].title; },
+                            label: function(context) {
+                                let label = context.dataset.label || '';
+                                if (label) { label += ': '; }
+                                label += context.raw;
+                                return label;
+                            },
+                            afterLabel: function(context) {
+                                // Add a summary snippet to the tooltip
+                                return sagaData[context.dataIndex].summary.substring(0, 100) + '...';
+                            }
+                        }
+                    }
+                }
+            }
+        });
+    }
+
+
+    /**
+     * Main initialization function.
+     */
+    function initApp() {
+        // Pre-process placeholder seasons to ensure they display a message
+        Object.keys(seasonData).forEach(key => {
+            const season = seasonData[key];
+            if (season.placeholder) {
+                // Updated summary to reflect Saga structure
+                season.summary = `This season (${key}) is part of ${season.saga} and is currently an information placeholder. It has ${season.totalEpisodes} episodes. Check back later for a detailed breakdown of its key plot points and internal Narrative Arcs!`;
+                season.episodeHighlights = null; // Ensure no list is generated
+                season.miniSeries = null;
+            }
+        });
+
+        renderSelectors();
+        initStakesChart();
+        initMapInteractions(); // Initialize map interactions
+        
+        // Set initial selected item for each section
+        displaySagaDetails(sagaData[0].id);
+        displaySeasonDetails(seasonData['S1'].id);
+        displayHeroDetails(heroData[1].id); // Display Besifica (index 1) initially
+        displayVillainDetails(villainData[0].id);
+
+    }
+
+    initApp();
+});
+</script>
+</body>
+</html>
